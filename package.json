@@ -21,10 +21,12 @@
   "dependencies": {
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-opener": "^2",
+    "axios": "1.14.0",
     "react": "19.2.4",
     "react-dom": "19.2.4"
   },
   "devDependencies": {
+    "@cnbcool/cnb-api-generate": "1.0.2",
     "@commitlint/cli": "20.5.0",
     "@commitlint/config-conventional": "20.5.0",
     "@eslint/js": "9.39.4",
@@ -45,9 +47,12 @@
     "vite": "7.3.1"
   },
   "lint-staged": {
-    "**/*": [
-      "eslint --fix src",
-      "prettier --write --ignore-unknown src"
+    "src/**/*.{ts,tsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "src/**/*.{json,css,md}": [
+      "prettier --write"
     ]
   }
 }

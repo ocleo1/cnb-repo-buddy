@@ -12,7 +12,7 @@ import prettierConfig from 'eslint-config-prettier';
 export default defineConfig(
   {
     // config with just ignores is the replacement for `.eslintignore`
-    ignores: ['dist/**', 'node_modules/**', '**/*.d.ts']
+    ignores: ['dist/**', 'node_modules/**', '**/*.d.ts', 'src/apis/**', 'src/enums/**', 'src/interfaces/**']
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
