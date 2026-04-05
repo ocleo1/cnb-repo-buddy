@@ -7,7 +7,7 @@ import 'tdesign-react/es/_util/react-19-adapter';
 
 import { TokenProvider } from './contexts/TokenContext';
 import Landing from './pages/Landing';
-import App from './App';
+import App from './pages/App';
 
 function Root() {
   const [loading, setLoading] = useState(true);
