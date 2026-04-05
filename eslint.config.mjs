@@ -5,6 +5,7 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import prettierPlugin from 'eslint-plugin-prettier';
 import prettierConfig from 'eslint-config-prettier';
+
 /**
  * https://typescript-eslint.io/packages/typescript-eslint/#usage-with-other-plugins
  */
@@ -33,6 +34,8 @@ export default defineConfig(
       ...prettierConfig.rules,
       // Enable prettier as ESLint rule
       'prettier/prettier': 'error',
+      // Limit max lines per file to 350
+      'max-lines': ['error', { max: 350, skipBlankLines: true, skipComments: true }],
       // Your TypeScript rules
       '@typescript-eslint/no-floating-promises': 'error',
       '@typescript-eslint/no-misused-promises': 'warn',
