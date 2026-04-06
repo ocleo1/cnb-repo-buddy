@@ -76,7 +76,7 @@ function App() {
           )}
         </HeadMenu>
       </div>
-      <AppContent />
+      <AppContent selectedRepo={selectedRepo} />
     </div>
   );
 }

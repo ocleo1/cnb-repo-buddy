@@ -1,46 +1,118 @@
 import './index.less';
 
-import { useState } from 'react';
-import reactLogo from '@/assets/react.svg';
+import { useState, useEffect, useCallback } from 'react';
+import { Progress, MessagePlugin, Tag } from 'tdesign-react';
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import { Store } from '@tauri-apps/plugin-store';
 
-function AppContent() {
-  const [greetMsg] = useState('');
-  const [name, setName] = useState('');
+import type { DtoRepos4User } from '@/interfaces/dto.repos4user';
 
-  async function greet() {
-    // setGreetMsg(await invoke('greet', { name }));
-  }
+interface CloneProgress {
+  phase: string;
+  received_objects: number;
+  total_objects: number;
+  indexed_deltas: number;
+  total_deltas: number;
+  received_bytes: number;
+  percent: number;
+}
+
+interface CloneResult {
+  success: boolean;
+  path: string;
+  message: string;
+}
+
+interface AppContentProps {
+  selectedRepo: DtoRepos4User | null;
+}
+
+function AppContent({ selectedRepo }: AppContentProps) {
+  const [clonePercent, setClonePercent] = useState(0);
+  const [clonePhase, setClonePhase] = useState('');
+  const [cloneStatus, setCloneStatus] = useState<'idle' | 'cloning' | 'success' | 'error'>('idle');
+  const [clonePath, setClonePath] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+
+  const startClone = useCallback(async (repoPath: string) => {
+    setCloneStatus('cloning');
+    setClonePercent(0);
+    setClonePhase('Initializing...');
+    setErrorMsg('');
+
+    try {
+      const store = await Store.load('store.json');
+      const token = await store.get<string>('cnbToken');
+      if (!token) {
+        setCloneStatus('error');
+        setErrorMsg('No CNB token found');
+        return;
+      }
+
+      const result = await invoke<CloneResult>('git_clone', {
+        repoPath,
+        token
+      });
+
+      if (result.success) {
+        setCloneStatus('success');
+        setClonePath(result.path);
+        setClonePercent(100);
+        setClonePhase('Complete');
+        void MessagePlugin.success(result.message);
+      }
+    } catch (err) {
+      setCloneStatus('error');
+      setErrorMsg(String(err));
+      void MessagePlugin.error(`Clone failed: ${String(err)}`);
+    }
+  }, []);
+
+  useEffect(() => {
+    const unlisten = listen<CloneProgress>('clone-progress', (event) => {
+      const { phase, percent } = event.payload;
+      setClonePercent(percent);
+      setClonePhase(phase);
+    });
+
+    return () => {
+      void unlisten.then((fn) => fn());
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!selectedRepo?.path) return;
+    void startClone(selectedRepo.path);
+  }, [selectedRepo?.path, startClone]);
+
+  const progressStatus = cloneStatus === 'error' ? 'error' : cloneStatus === 'success' ? 'success' : 'active';
 
   return (
     <div className="app-content">
-      <main className="container">
-        <h1>Welcome to Tauri + React</h1>
+      <div className="clone-section">
+        <h3>Repository Clone</h3>
+        {selectedRepo?.path && (
+          <p className="repo-path">
+            <Tag theme="primary" variant="light">
+              {selectedRepo.path}
+            </Tag>
+          </p>
+        )}
 
-        <div className="row">
-          <a href="https://vite.dev" target="_blank">
-            <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-          </a>
-          <a href="https://tauri.app" target="_blank">
-            <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-          </a>
-          <a href="https://react.dev" target="_blank">
-            <img src={reactLogo} className="logo react" alt="React logo" />
-          </a>
-        </div>
-        <p>Click on the Tauri, Vite, and React logos to learn more.</p>
+        {cloneStatus !== 'idle' && (
+          <div className="clone-progress">
+            <Progress
+              percentage={clonePercent}
+              status={progressStatus}
+              label={cloneStatus === 'error' ? errorMsg : clonePhase || `${clonePercent}%`}
+            />
+            {cloneStatus === 'success' && clonePath && <p className="clone-path">Cloned to: {clonePath}</p>}
+          </div>
+        )}
 
-        <form
-          className="row"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void greet();
-          }}
-        >
-          <input id="greet-input" onChange={(e) => setName(e.currentTarget.value)} placeholder="Enter a name..." />
-          <button type="submit">Greet</button>
-        </form>
-        <p>{greetMsg}</p>
-      </main>
+        {cloneStatus === 'idle' && !selectedRepo && <p className="no-repo">No repository selected</p>}
+      </div>
     </div>
   );
 }
