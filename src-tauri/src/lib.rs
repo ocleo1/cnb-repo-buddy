@@ -1,4 +1,5 @@
 use serde::Serialize;
+use std::fs;
 use std::path::{Component, PathBuf};
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter, Manager};
@@ -19,6 +20,16 @@ struct CloneResult {
     success: bool,
     path: String,
     message: String,
+}
+
+#[derive(Clone, Serialize)]
+struct FileNode {
+    label: String,
+    value: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    children: Option<Vec<FileNode>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    is_file: Option<bool>,
 }
 
 #[tauri::command]
@@ -74,6 +85,92 @@ async fn git_clone(
     .map_err(|e| format!("Clone task failed: {}", e))?;
 
     result
+}
+
+#[tauri::command]
+async fn get_file_structure(
+    app: AppHandle,
+    repo_path: String,
+) -> Result<Vec<FileNode>, String> {
+    let app_data_dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| format!("Failed to get app data dir: {}", e))?;
+
+    let repos_root = app_data_dir.join("repos");
+    let repo_rel_path = PathBuf::from(&repo_path);
+
+    if repo_rel_path.as_os_str().is_empty()
+        || repo_rel_path.is_absolute()
+        || repo_rel_path.components().any(|component| {
+            !matches!(component, Component::Normal(_))
+        })
+    {
+        return Err("Invalid repository path".to_string());
+    }
+
+    let repo_full_path = repos_root.join(&repo_rel_path);
+
+    if !repo_full_path.exists() {
+        return Err("Repository not found".to_string());
+    }
+
+    read_directory(&repo_full_path, &repo_full_path)
+}
+
+fn read_directory(dir: &PathBuf, base_path: &PathBuf) -> Result<Vec<FileNode>, String> {
+    let mut nodes = Vec::new();
+
+    let entries = fs::read_dir(dir)
+        .map_err(|e| format!("Failed to read directory: {}", e))?;
+
+    for entry in entries {
+        let entry = entry.map_err(|e| format!("Failed to read entry: {}", e))?;
+        let path = entry.path();
+        let file_name = entry
+            .file_name()
+            .to_string_lossy()
+            .to_string();
+
+        // Skip .git directory
+        if file_name == ".git" {
+            continue;
+        }
+
+        let relative_path = path
+            .strip_prefix(base_path)
+            .unwrap_or(&path)
+            .to_string_lossy()
+            .to_string();
+
+        if path.is_dir() {
+            let children = read_directory(&path, base_path).ok();
+            nodes.push(FileNode {
+                label: file_name,
+                value: relative_path,
+                children,
+                is_file: Some(false),
+            });
+        } else {
+            nodes.push(FileNode {
+                label: file_name,
+                value: relative_path,
+                children: None,
+                is_file: Some(true),
+            });
+        }
+    }
+
+    // Sort: directories first, then files, alphabetically
+    nodes.sort_by(|a, b| {
+        match (a.is_file, b.is_file) {
+            (Some(false), Some(true)) => std::cmp::Ordering::Less,
+            (Some(true), Some(false)) => std::cmp::Ordering::Greater,
+            _ => a.label.to_lowercase().cmp(&b.label.to_lowercase()),
+        }
+    });
+
+    Ok(nodes)
 }
 
 fn do_clone(
@@ -181,7 +278,7 @@ pub fn run() {
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_http::init())
-        .invoke_handler(tauri::generate_handler![git_clone])
+        .invoke_handler(tauri::generate_handler![git_clone, get_file_structure])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

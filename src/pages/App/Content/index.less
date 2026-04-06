@@ -1,0 +1,77 @@
+.app-container {
+  .app-content {
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    background-color: var(--td-bg-color-page);
+
+    .app-content-sidebar {
+      width: 280px;
+      flex-shrink: 0;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .app-content-main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+
+      .clone-section {
+        max-width: 600px;
+        margin: 0 auto;
+        padding: 24px;
+        background: var(--td-bg-color-container);
+        border-radius: 8px;
+        box-shadow: var(--td-shadow-1);
+
+        h3 {
+          margin: 0 0 16px;
+          font-size: 16px;
+          color: var(--td-text-color-primary);
+        }
+
+        h4 {
+          margin: 24px 0 8px;
+          font-size: 14px;
+          color: var(--td-text-color-primary);
+        }
+
+        .repo-path {
+          margin: 0 0 16px;
+        }
+
+        .clone-progress {
+          margin-top: 16px;
+        }
+
+        .clone-path {
+          margin-top: 12px;
+          font-size: 13px;
+          color: var(--td-text-color-secondary);
+          word-break: break-all;
+        }
+
+        .no-repo {
+          color: var(--td-text-color-placeholder);
+          text-align: center;
+          padding: 32px 0;
+        }
+
+        .selected-file-info {
+          margin-top: 24px;
+          padding-top: 24px;
+          border-top: 1px solid var(--td-border-level-1-color);
+
+          p {
+            margin: 0;
+            font-size: 13px;
+            color: var(--td-text-color-secondary);
+            font-family: monospace;
+            word-break: break-all;
+          }
+        }
+      }
+    }
+  }
+}

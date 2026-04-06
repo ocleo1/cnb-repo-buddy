@@ -6,6 +6,8 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { Store } from '@tauri-apps/plugin-store';
 
+import FileTree from '../components/FileTree';
+
 import type { DtoRepos4User } from '@/interfaces/dto.repos4user';
 
 interface CloneProgress {
@@ -34,6 +36,7 @@ function AppContent({ selectedRepo }: AppContentProps) {
   const [cloneStatus, setCloneStatus] = useState<'idle' | 'cloning' | 'success' | 'error'>('idle');
   const [clonePath, setClonePath] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [selectedFile, setSelectedFile] = useState<string | null>(null);
 
   const startClone = useCallback(async (repoPath: string) => {
     setCloneStatus('cloning');
@@ -88,30 +91,47 @@ function AppContent({ selectedRepo }: AppContentProps) {
 
   const progressStatus = cloneStatus === 'error' ? 'error' : cloneStatus === 'success' ? 'success' : 'active';
 
+  const handleFileSelect = (filePath: string) => {
+    setSelectedFile(filePath);
+    void MessagePlugin.info(`Selected file: ${filePath}`);
+  };
+
   return (
     <div className="app-content">
-      <div className="clone-section">
-        <h3>Repository Clone</h3>
-        {selectedRepo?.path && (
-          <p className="repo-path">
-            <Tag theme="primary" variant="light">
-              {selectedRepo.path}
-            </Tag>
-          </p>
-        )}
+      <div className="app-content-sidebar">
+        <FileTree repoPath={selectedRepo?.path || null} onFileSelect={handleFileSelect} />
+      </div>
+      <div className="app-content-main">
+        <div className="clone-section">
+          <h3>Repository Clone</h3>
+          {selectedRepo?.path && (
+            <p className="repo-path">
+              <Tag theme="primary" variant="light">
+                {selectedRepo.path}
+              </Tag>
+            </p>
+          )}
 
-        {cloneStatus !== 'idle' && (
-          <div className="clone-progress">
-            <Progress
-              percentage={clonePercent}
-              status={progressStatus}
-              label={cloneStatus === 'error' ? errorMsg : clonePhase || `${clonePercent}%`}
-            />
-            {cloneStatus === 'success' && clonePath && <p className="clone-path">Cloned to: {clonePath}</p>}
-          </div>
-        )}
+          {cloneStatus !== 'idle' && (
+            <div className="clone-progress">
+              <Progress
+                percentage={clonePercent}
+                status={progressStatus}
+                label={cloneStatus === 'error' ? errorMsg : clonePhase || `${clonePercent}%`}
+              />
+              {cloneStatus === 'success' && clonePath && <p className="clone-path">Cloned to: {clonePath}</p>}
+            </div>
+          )}
 
-        {cloneStatus === 'idle' && !selectedRepo && <p className="no-repo">No repository selected</p>}
+          {cloneStatus === 'idle' && !selectedRepo && <p className="no-repo">No repository selected</p>}
+
+          {selectedFile && (
+            <div className="selected-file-info">
+              <h4>Selected File</h4>
+              <p>{selectedFile}</p>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { Menu, Dropdown, Breadcrumb, Image, MessagePlugin } from 'tdesign-react';
 import { UserIcon } from 'tdesign-icons-react';
 import { useApp } from '@/contexts/AppContext';
-import AppContent from './components/Content';
+import AppContent from './Content';
 import { getReposWithFetch } from '@/apis/repositories/get-repos';
 import { createHeaders } from '@/request';
 
