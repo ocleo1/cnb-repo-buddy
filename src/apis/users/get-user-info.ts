@@ -13,10 +13,11 @@
  */
 
 import type { IncomingMessage } from 'http';
-import fetch from '@/request';
+import fetch, { baseURL } from '@/request';
 import { CnbRequestOptions, CnbRequestResult } from '@cnb/request';
 import { AxiosRequestConfig } from 'axios';
 import { DtoUsersResult } from '../../interfaces/dto.usersresult';
+import { parseResponse } from '@/helpers/responseParser';
 
 /**
  * @description Other reuqest params
@@ -58,4 +59,27 @@ export async function getUserInfo({ req, options, ...axiosConfig }: RequestConfi
     _apiTag: '/user',
     method: 'get'
   });
+}
+
+/**
+ * @description 使用 Tauri fetch 获取当前用户信息
+ * @param headers - Request headers (should include Authorization)
+ * @returns Promise with user information data
+ */
+export async function getUserInfoWithFetch(
+  headers: Record<string, string> = {}
+): Promise<CnbRequestResult<GetUserInfoRes, GetUserInfoError>> {
+  // Import Tauri's fetch dynamically and keep native-fetch-compatible typing
+  const tauriHttp: typeof import('@tauri-apps/plugin-http') = await import('@tauri-apps/plugin-http');
+
+  const response: Response = await tauriHttp.fetch(`${baseURL}/user`, {
+    method: 'GET',
+    headers
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch user info: ${response.status} ${response.statusText}`);
+  }
+
+  return parseResponse<GetUserInfoRes, GetUserInfoError>(response);
 }

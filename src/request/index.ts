@@ -1,19 +1,18 @@
 import { CnbRequest } from './cnb';
 
-import type { AxiosRequestConfig } from 'axios';
-
+export const baseURL = 'https://api.cnb.cool';
 const timeout = 10000; // 客户端10秒超时
 
 const CnbFetcher = new CnbRequest({
-  baseURL: process.env.CNB_API_ENDPOINT,
+  baseURL,
   timeout
 });
 
 export default CnbFetcher;
 
-export function createHeaders(): AxiosRequestConfig['headers'] {
+export function createHeaders(token: string): Record<string, string> {
   return {
-    Authorization: `Bearer ${process.env.CNB_TOKEN}`,
+    Authorization: `Bearer ${token}`,
     Accept: 'application/vnd.cnb.api+json'
   };
 }

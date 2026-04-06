@@ -8,6 +8,14 @@
   "permissions": [
     "core:default",
     "opener:default",
-    "store:default"
+    "store:default",
+    {
+      "identifier": "http:default",
+      "allow": [
+        {
+          "url": "https://api.cnb.cool/*"
+        }
+      ]
+    }
   ]
 }

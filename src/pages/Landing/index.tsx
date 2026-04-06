@@ -4,15 +4,22 @@ import { Form, Input, Button, Space, MessagePlugin } from 'tdesign-react';
 import { Store } from '@tauri-apps/plugin-store';
 import { useCallback, useState } from 'react';
 
+import { getUserInfoWithFetch } from '@/apis/users/get-user-info';
+import { createHeaders } from '@/request';
+
 import type { SubmitContext } from 'tdesign-react';
+import type { DtoUsersResult } from '@/interfaces/dto.usersresult';
 
 const { FormItem } = Form;
 
+const STORE_KEY_CNB_TOKEN = 'cnbToken';
+
 interface LandingProps {
   onEnter: (token: string) => void;
+  setUserInfo: (userInfo: DtoUsersResult | null) => void;
 }
 
-function Landing({ onEnter }: LandingProps) {
+function Landing({ onEnter, setUserInfo }: LandingProps) {
   const [form] = Form.useForm();
   const [submitting, setSubmitting] = useState(false);
 
@@ -22,25 +29,45 @@ function Landing({ onEnter }: LandingProps) {
         return;
       }
 
-      const token = form.getFieldValue('token');
+      const token = form.getFieldValue(STORE_KEY_CNB_TOKEN);
       if (!token || typeof token !== 'string') {
         return;
       }
 
       try {
         setSubmitting(true);
+
+        const { result, error, status } = await getUserInfoWithFetch(createHeaders(token));
+
+        if (status === 401) {
+          // Clear token from form and store
+          form.setFieldsValue({ [STORE_KEY_CNB_TOKEN]: '' });
+          const store = await Store.load('store.json');
+          await store.delete(STORE_KEY_CNB_TOKEN);
+          await store.save();
+          void MessagePlugin.error('Token 无效或已过期，请重新输入');
+          return;
+        }
+
+        if (error !== null) {
+          void MessagePlugin.error('无法获取用户信息，请检查 Token 是否正确');
+          return;
+        }
+
+        setUserInfo?.(result);
+
         const store = await Store.load('store.json');
-        await store.set('cnbToken', token);
+        await store.set(STORE_KEY_CNB_TOKEN, token);
         await store.save();
         onEnter(token);
       } catch (error) {
-        console.error('Failed to save token:', error);
-        void MessagePlugin.error('Token 保存失败，请稍后重试');
+        console.error('Failed to verify repo or save data:', error);
+        void MessagePlugin.error('验证失败，请稍后重试');
       } finally {
         setSubmitting(false);
       }
     },
-    [form, onEnter, submitting]
+    [form, onEnter, setUserInfo, submitting]
   );
 
   return (
@@ -48,8 +75,8 @@ function Landing({ onEnter }: LandingProps) {
       <div className="landing-content">
         <h1>Welcome</h1>
         <Form form={form} onSubmit={handleSubmit} labelWidth={0}>
-          <FormItem name="token" rules={[{ required: true, message: '请输入您的 Token' }]}>
-            <Input placeholder="Enter your token..." size="large" />
+          <FormItem name={STORE_KEY_CNB_TOKEN} rules={[{ required: true, message: '请输入您的 CNB Token' }]}>
+            <Input placeholder="Enter your CNB token..." size="large" />
           </FormItem>
           <FormItem>
             <Space style={{ width: '100%' }}>

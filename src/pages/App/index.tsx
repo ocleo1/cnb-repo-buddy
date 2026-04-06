@@ -1,10 +1,10 @@
 import './index.less';
 
 import { useState } from 'react';
-import { Menu, Dropdown, Breadcrumb } from 'tdesign-react';
+import { Menu, Dropdown, Breadcrumb, Image } from 'tdesign-react';
 import { AppIcon, ViewListIcon, FolderIcon, SettingIcon, UserIcon } from 'tdesign-icons-react';
 import reactLogo from '../../assets/react.svg';
-import { useToken } from '../../contexts/TokenContext';
+import { useApp } from '../../contexts/AppContext';
 
 import type { MenuValue } from 'tdesign-react';
 
@@ -19,7 +19,7 @@ const dropdownOptions = [
 ];
 
 function App() {
-  const { setCnbToken } = useToken();
+  const { setCnbToken, userInfo } = useApp();
   const [activeMenu, setActiveMenu] = useState<MenuValue>('overview');
   const [greetMsg, setGreetMsg] = useState('');
   const [name, setName] = useState('');
@@ -40,7 +40,16 @@ function App() {
           }
           operations={
             <Dropdown options={dropdownOptions} onClick={() => setCnbToken(null)} trigger="hover">
-              <UserIcon size={16} />
+              {userInfo?.avatar ? (
+                <Image
+                  src={userInfo.avatar}
+                  alt={userInfo.username || 'User'}
+                  shape="circle"
+                  style={{ width: 32, height: 32, cursor: 'pointer' }}
+                />
+              ) : (
+                <UserIcon size={16} />
+              )}
             </Dropdown>
           }
         >

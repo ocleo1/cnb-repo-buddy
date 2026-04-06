@@ -5,13 +5,16 @@ import React, { useState, useEffect } from 'react';
 import ReactDOM from 'react-dom/client';
 import 'tdesign-react/es/_util/react-19-adapter';
 
-import { TokenProvider } from './contexts/TokenContext';
+import { AppProvider } from './contexts/AppContext';
 import Landing from './pages/Landing';
 import App from './pages/App';
+
+import type { DtoUsersResult } from './interfaces/dto.usersresult';
 
 function Root() {
   const [loading, setLoading] = useState(true);
   const [cnbToken, setCnbToken] = useState<string | null>(null);
+  const [userInfo, setUserInfo] = useState<DtoUsersResult | null>(null);
 
   useEffect(() => {
     const checkStoredUser = async () => {
@@ -37,13 +40,13 @@ function Root() {
   }
 
   if (!cnbToken) {
-    return <Landing onEnter={setCnbToken} />;
+    return <Landing onEnter={setCnbToken} setUserInfo={setUserInfo} />;
   }
 
   return (
-    <TokenProvider cnbToken={cnbToken} setCnbToken={setCnbToken}>
+    <AppProvider cnbToken={cnbToken} setCnbToken={setCnbToken} userInfo={userInfo} setUserInfo={setUserInfo}>
       <App />
-    </TokenProvider>
+    </AppProvider>
   );
 }
 
