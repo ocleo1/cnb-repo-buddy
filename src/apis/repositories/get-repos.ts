@@ -13,10 +13,11 @@
  */
 
 import type { IncomingMessage } from 'http';
-import fetch from '@/request';
+import fetch, { baseURL } from '@/request';
 import { CnbRequestOptions, CnbRequestResult } from '@cnb/request';
 import { AxiosRequestConfig } from 'axios';
 import { DtoRepos4User } from '../../interfaces/dto.repos4user';
+import { parseResponse } from '@/helpers/responseParser';
 
 /**
  * @description getRepos request params
@@ -123,4 +124,35 @@ export async function getRepos(
     method: 'get',
     params: query
   });
+}
+
+/**
+ * @description 使用 Tauri fetch 获取当前用户仓库列表
+ * @param params - Request params
+ * @param headers - Request headers (should include Authorization)
+ * @returns Promise with repositories list data
+ */
+export async function getReposWithFetch(
+  params: GetReposParams = {},
+  headers: Record<string, string> = {}
+): Promise<CnbRequestResult<GetReposRes, GetReposError>> {
+  const tauriHttp: typeof import('@tauri-apps/plugin-http') = await import('@tauri-apps/plugin-http');
+
+  const url = new URL('/user/repos', baseURL);
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null) {
+      url.searchParams.append(key, String(value));
+    }
+  });
+
+  const response: Response = await tauriHttp.fetch(url.toString(), {
+    method: 'GET',
+    headers
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch repos: ${response.status} ${response.statusText}`);
+  }
+
+  return parseResponse<GetReposRes, GetReposError>(response);
 }
