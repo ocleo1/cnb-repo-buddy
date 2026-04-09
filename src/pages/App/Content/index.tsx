@@ -32,24 +32,19 @@ interface AppContentProps {
 
 function AppContent({ selectedRepo }: AppContentProps) {
   const [clonePercent, setClonePercent] = useState(0);
-  const [clonePhase, setClonePhase] = useState('');
-  const [cloneStatus, setCloneStatus] = useState<'idle' | 'cloning' | 'success' | 'error'>('idle');
-  const [clonePath, setClonePath] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
+  const [cloneError, setCloneError] = useState('');
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
 
   const startClone = useCallback(async (repoPath: string) => {
-    setCloneStatus('cloning');
-    setClonePercent(0);
-    setClonePhase('Initializing...');
-    setErrorMsg('');
+    setClonePercent(1);
+    setCloneError('');
 
     try {
       const store = await Store.load('store.json');
       const token = await store.get<string>('cnbToken');
       if (!token) {
-        setCloneStatus('error');
-        setErrorMsg('No CNB token found');
+        setClonePercent(-1);
+        setCloneError('No CNB token found');
         return;
       }
 
@@ -59,24 +54,19 @@ function AppContent({ selectedRepo }: AppContentProps) {
       });
 
       if (result.success) {
-        setCloneStatus('success');
-        setClonePath(result.path);
         setClonePercent(100);
-        setClonePhase('Complete');
         void MessagePlugin.success(result.message);
       }
     } catch (err) {
-      setCloneStatus('error');
-      setErrorMsg(String(err));
+      setClonePercent(-1);
+      setCloneError(String(err));
       void MessagePlugin.error(`Clone failed: ${String(err)}`);
     }
   }, []);
 
   useEffect(() => {
     const unlisten = listen<CloneProgress>('clone-progress', (event) => {
-      const { phase, percent } = event.payload;
-      setClonePercent(percent);
-      setClonePhase(phase);
+      setClonePercent(event.payload.percent);
     });
 
     return () => {
@@ -89,7 +79,7 @@ function AppContent({ selectedRepo }: AppContentProps) {
     void startClone(selectedRepo.path);
   }, [selectedRepo?.path, startClone]);
 
-  const progressStatus = cloneStatus === 'error' ? 'error' : cloneStatus === 'success' ? 'success' : 'active';
+  const progressStatus = clonePercent === 100 ? 'success' : 'active';
 
   const handleFileSelect = (filePath: string) => {
     setSelectedFile(filePath);
@@ -99,31 +89,28 @@ function AppContent({ selectedRepo }: AppContentProps) {
   return (
     <div className="app-content">
       <div className="app-content-sidebar">
-        <FileTree repoPath={selectedRepo?.path || null} onFileSelect={handleFileSelect} />
+        <FileTree repoPath={selectedRepo?.path || null} clonePercent={clonePercent} onFileSelect={handleFileSelect} />
       </div>
       <div className="app-content-main">
         <div className="clone-section">
           <h3>Repository Clone</h3>
           {selectedRepo?.path && (
-            <p className="repo-path">
+            <span className="repo-path">
               <Tag theme="primary" variant="light">
                 {selectedRepo.path}
               </Tag>
-            </p>
+            </span>
           )}
 
-          {cloneStatus !== 'idle' && (
+          {clonePercent === -1 && <p className="clone-error">{cloneError}</p>}
+
+          {clonePercent > 0 && clonePercent <= 100 && (
             <div className="clone-progress">
-              <Progress
-                percentage={clonePercent}
-                status={progressStatus}
-                label={cloneStatus === 'error' ? errorMsg : clonePhase || `${clonePercent}%`}
-              />
-              {cloneStatus === 'success' && clonePath && <p className="clone-path">Cloned to: {clonePath}</p>}
+              <Progress percentage={clonePercent} status={progressStatus} label={`${clonePercent}%`} />
             </div>
           )}
 
-          {cloneStatus === 'idle' && !selectedRepo && <p className="no-repo">No repository selected</p>}
+          {clonePercent === 0 && !selectedRepo && <p className="no-repo">No repository selected</p>}
 
           {selectedFile && (
             <div className="selected-file-info">

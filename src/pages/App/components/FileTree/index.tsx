@@ -1,41 +1,40 @@
 import './index.less';
 
 import { useState, useEffect } from 'react';
-import { Tree, MessagePlugin } from 'tdesign-react';
-import { FolderIcon, FileIcon } from 'tdesign-icons-react';
+import { Tree, Loading, MessagePlugin } from 'tdesign-react';
+import { FolderIcon, FileIcon, ErrorCircleFilledIcon } from 'tdesign-icons-react';
 import { invoke } from '@tauri-apps/api/core';
 
 import type { TreeNodeModel } from 'tdesign-react';
+import type { TreeOptionData } from 'tdesign-react/es/common';
 
-interface FileNode {
-  label: string;
-  value: string;
-  children?: FileNode[];
+interface FileNodeData extends TreeOptionData {
   is_file?: boolean;
 }
 
 interface FileTreeProps {
   repoPath: string | null;
+  clonePercent: number;
   onFileSelect?: (filePath: string) => void;
 }
 
-function FileTree({ repoPath, onFileSelect }: FileTreeProps) {
-  const [treeData, setTreeData] = useState<FileNode[]>([]);
+function FileTree({ repoPath, clonePercent, onFileSelect }: FileTreeProps) {
+  const [treeData, setTreeData] = useState<FileNodeData[]>([]);
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState<string[]>([]);
 
   useEffect(() => {
-    if (!repoPath) {
+    if (!repoPath || clonePercent !== 100) {
       setTreeData([]);
       return;
     }
 
     setLoading(true);
-    invoke<FileNode[]>('get_file_structure', { repoPath })
+    invoke<FileNodeData[]>('get_file_structure', { repoPath })
       .then((data) => {
         setTreeData(data);
         // Auto expand first level
-        const firstLevelKeys = data.map((node) => node.value);
+        const firstLevelKeys = data.map((node) => String(node.value));
         setExpanded(firstLevelKeys);
       })
       .catch((error) => {
@@ -45,34 +44,38 @@ function FileTree({ repoPath, onFileSelect }: FileTreeProps) {
       .finally(() => {
         setLoading(false);
       });
-  }, [repoPath]);
+  }, [repoPath, clonePercent]);
 
-  const handleClick = (context: { node: TreeNodeModel<FileNode> }) => {
+  const handleClick = (context: { node: TreeNodeModel<FileNodeData> }) => {
     const { node } = context;
     if (node.data?.is_file && onFileSelect) {
-      onFileSelect(node.data.value);
+      onFileSelect(String(node.data.value));
     }
   };
 
-  const renderIcon = (node: TreeNodeModel<FileNode>) => {
+  const renderIcon = (node: TreeNodeModel<FileNodeData>) => {
     if (node.data?.is_file) {
       return <FileIcon />;
     }
     return <FolderIcon />;
   };
 
-  if (!repoPath) {
+  if (!repoPath || clonePercent === -1) {
     return (
       <div className="file-tree-container">
-        <div className="file-tree-empty">No repository selected</div>
+        <div className="file-tree-empty">
+          <ErrorCircleFilledIcon size="24px" />
+        </div>
       </div>
     );
   }
 
-  if (loading) {
+  if ((clonePercent > 0 && clonePercent < 100) || loading) {
     return (
       <div className="file-tree-container">
-        <div className="file-tree-loading">Loading file structure...</div>
+        <div className="file-tree-loading">
+          <Loading size="small" />
+        </div>
       </div>
     );
   }
