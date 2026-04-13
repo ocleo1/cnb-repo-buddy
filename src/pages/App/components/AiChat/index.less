@@ -1,0 +1,26 @@
+.ai-chat {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+
+  &__list {
+    flex: 1;
+    min-height: 0;
+    background: var(--td-bg-color-container);
+  }
+
+  &__sender {
+    flex-shrink: 0;
+    padding: 12px 16px;
+    border-top: 1px solid var(--td-border-level-1-color);
+    background: var(--td-bg-color-container);
+  }
+
+  &__no-repo {
+    margin: 0 0 8px;
+    font-size: 12px;
+    color: var(--td-text-color-placeholder);
+    text-align: center;
+  }
+}

@@ -1,19 +1,30 @@
-import path from "node:path";
-import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react";
+import path from 'node:path';
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import lessCompilerPlugin from 'tdesign-web-components/plugins/vite-plugin-less-compiler';
 
 // @ts-expect-error process is a nodejs global
 const host = process.env.TAURI_DEV_HOST;
 
 // https://vite.dev/config/
 export default defineConfig(async () => ({
-  plugins: [react()],
+  esbuild: {
+    jsxFactory: 'Component.h',
+    jsxFragment: 'Component.f'
+  },
+
+  plugins: [
+    react(),
+    lessCompilerPlugin({
+      lessOptions: {} // less 相关参数
+    })
+  ],
 
   resolve: {
     alias: {
-      "@cnb/request": path.resolve(__dirname, "./src/request/cnb/index.ts"),
-      "@": path.resolve(__dirname, "./src"),
-    },
+      '@cnb/request': path.resolve(__dirname, './src/request/cnb/index.ts'),
+      '@': path.resolve(__dirname, './src')
+    }
   },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
@@ -27,14 +38,14 @@ export default defineConfig(async () => ({
     host: host || false,
     hmr: host
       ? {
-          protocol: "ws",
+          protocol: 'ws',
           host,
-          port: 1421,
+          port: 1421
         }
       : undefined,
     watch: {
       // 3. tell Vite to ignore watching `src-tauri`
-      ignored: ["**/src-tauri/**"],
-    },
-  },
+      ignored: ['**/src-tauri/**']
+    }
+  }
 }));

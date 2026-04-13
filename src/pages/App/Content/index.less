@@ -14,8 +14,27 @@
 
     .app-content-main {
       flex: 1;
-      overflow-y: auto;
-      padding: 24px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+
+      .app-content-top {
+        padding: 24px;
+        overflow-y: auto;
+      }
+
+      .app-content-chat {
+        flex: 1;
+        overflow: hidden;
+        border-top: 1px solid var(--td-border-level-1-color);
+
+        td-chatbot,
+        .td-chatbot {
+          width: 100%;
+          height: 100%;
+          max-width: 100%;
+        }
+      }
 
       .clone-section {
         max-width: 600px;
@@ -38,6 +57,7 @@
         }
 
         .repo-path {
+          display: block;
           margin: 0 0 16px;
         }
 

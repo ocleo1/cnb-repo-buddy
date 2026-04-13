@@ -23,11 +23,13 @@
     "@tauri-apps/plugin-http": "^2.5.8",
     "@tauri-apps/plugin-opener": "^2",
     "@tauri-apps/plugin-store": "~2",
+    "@tdesign-react/chat": "1.0.2",
     "axios": "1.14.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "tdesign-icons-react": "0.6.4",
-    "tdesign-react": "1.16.8"
+    "tdesign-react": "1.16.8",
+    "tdesign-web-components": "1.2.10"
   },
   "devDependencies": {
     "@cnbcool/cnb-api-generate": "1.0.2",
@@ -46,6 +48,7 @@
     "husky": "9.1.7",
     "less": "4.6.4",
     "lint-staged": "16.4.0",
+    "openai": "^6.34.0",
     "prettier": "3.8.1",
     "typescript": "5.9.3",
     "typescript-eslint": "8.58.0",
@@ -59,5 +62,6 @@
     "src/**/*.{json,css,md}": [
       "prettier --write"
     ]
-  }
+  },
+  "packageManager": "pnpm@10.33.0+sha512.10568bb4a6afb58c9eb3630da90cc9516417abebd3fabbe6739f0ae795728da1491e9db5a544c76ad8eb7570f5c4bb3d6c637b2cb41bfdcdb47fa823c8649319"
 }

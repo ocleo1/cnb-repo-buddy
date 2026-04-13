@@ -7,6 +7,8 @@ import { listen } from '@tauri-apps/api/event';
 import { Store } from '@tauri-apps/plugin-store';
 
 import FileTree from '../components/FileTree';
+import AiChat from '../components/AiChat';
+import { useApp } from '@/contexts/AppContext';
 
 import type { DtoRepos4User } from '@/interfaces/dto.repos4user';
 
@@ -31,6 +33,7 @@ interface AppContentProps {
 }
 
 function AppContent({ selectedRepo }: AppContentProps) {
+  const { cnbToken } = useApp();
   const [clonePercent, setClonePercent] = useState(0);
   const [cloneError, setCloneError] = useState('');
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
@@ -92,32 +95,37 @@ function AppContent({ selectedRepo }: AppContentProps) {
         <FileTree repoPath={selectedRepo?.path || null} clonePercent={clonePercent} onFileSelect={handleFileSelect} />
       </div>
       <div className="app-content-main">
-        <div className="clone-section">
-          <h3>Repository Clone</h3>
-          {selectedRepo?.path && (
-            <span className="repo-path">
-              <Tag theme="primary" variant="light">
-                {selectedRepo.path}
-              </Tag>
-            </span>
-          )}
+        <div className="app-content-top">
+          <div className="clone-section">
+            <h3>Repository Clone</h3>
+            {selectedRepo?.path && (
+              <span className="repo-path">
+                <Tag theme="primary" variant="light">
+                  {selectedRepo.path}
+                </Tag>
+              </span>
+            )}
 
-          {clonePercent === -1 && <p className="clone-error">{cloneError}</p>}
+            {clonePercent === -1 && <p className="clone-error">{cloneError}</p>}
 
-          {clonePercent > 0 && clonePercent <= 100 && (
-            <div className="clone-progress">
-              <Progress percentage={clonePercent} status={progressStatus} label={`${clonePercent}%`} />
-            </div>
-          )}
+            {clonePercent > 0 && clonePercent <= 100 && (
+              <div className="clone-progress">
+                <Progress percentage={clonePercent} status={progressStatus} label={`${clonePercent}%`} />
+              </div>
+            )}
 
-          {clonePercent === 0 && !selectedRepo && <p className="no-repo">No repository selected</p>}
+            {clonePercent === 0 && !selectedRepo && <p className="no-repo">No repository selected</p>}
 
-          {selectedFile && (
-            <div className="selected-file-info">
-              <h4>Selected File</h4>
-              <p>{selectedFile}</p>
-            </div>
-          )}
+            {selectedFile && (
+              <div className="selected-file-info">
+                <h4>Selected File</h4>
+                <p>{selectedFile}</p>
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="app-content-chat">
+          <AiChat repoPath={selectedRepo?.path ?? null} token={cnbToken} />
         </div>
       </div>
     </div>
