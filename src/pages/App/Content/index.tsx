@@ -89,13 +89,14 @@ function AppContent({ selectedRepo }: AppContentProps) {
     void MessagePlugin.info(`Selected file: ${filePath}`);
   };
 
+  const cloneDone = clonePercent === 100;
+
   return (
     <div className="app-content">
       <div className="app-content-sidebar">
-        <FileTree repoPath={selectedRepo?.path || null} clonePercent={clonePercent} onFileSelect={handleFileSelect} />
-      </div>
-      <div className="app-content-main">
-        <div className="app-content-top">
+        {cloneDone ? (
+          <FileTree repoPath={selectedRepo?.path || null} clonePercent={clonePercent} onFileSelect={handleFileSelect} />
+        ) : (
           <div className="clone-section">
             <h3>Repository Clone</h3>
             {selectedRepo?.path && (
@@ -108,25 +109,18 @@ function AppContent({ selectedRepo }: AppContentProps) {
 
             {clonePercent === -1 && <p className="clone-error">{cloneError}</p>}
 
-            {clonePercent > 0 && clonePercent <= 100 && (
+            {clonePercent > 0 && clonePercent < 100 && (
               <div className="clone-progress">
                 <Progress percentage={clonePercent} status={progressStatus} label={`${clonePercent}%`} />
               </div>
             )}
 
             {clonePercent === 0 && !selectedRepo && <p className="no-repo">No repository selected</p>}
-
-            {selectedFile && (
-              <div className="selected-file-info">
-                <h4>Selected File</h4>
-                <p>{selectedFile}</p>
-              </div>
-            )}
           </div>
-        </div>
-        <div className="app-content-chat">
-          <AiChat repoPath={selectedRepo?.path ?? null} token={cnbToken} />
-        </div>
+        )}
+      </div>
+      <div className="app-content-chat">
+        <AiChat repoPath={selectedRepo?.path ?? null} token={cnbToken} />
       </div>
     </div>
   );

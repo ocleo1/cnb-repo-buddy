@@ -12,21 +12,13 @@
       overflow: hidden;
     }
 
-    .app-content-main {
+    .app-content-chat {
       flex: 1;
       overflow: hidden;
-      display: flex;
-      flex-direction: column;
 
-      .app-content-top {
-        padding: 24px;
-        overflow-y: auto;
-      }
-
-      .app-content-chat {
-        flex: 1;
-        overflow: hidden;
-        border-top: 1px solid var(--td-border-level-1-color);
+      .ai-chat__list {
+        padding-left: 16px;
+        padding-right: 16px;
 
         td-chatbot,
         .td-chatbot {
@@ -35,62 +27,36 @@
           max-width: 100%;
         }
       }
+    }
 
-      .clone-section {
-        max-width: 600px;
-        margin: 0 auto;
-        padding: 24px;
-        background: var(--td-bg-color-container);
-        border-radius: 8px;
-        box-shadow: var(--td-shadow-1);
+    .clone-section {
+      padding: 24px;
+      overflow-y: auto;
 
-        h3 {
-          margin: 0 0 16px;
-          font-size: 16px;
-          color: var(--td-text-color-primary);
-        }
+      h3 {
+        margin: 0 0 16px;
+        font-size: 16px;
+        color: var(--td-text-color-primary);
+      }
 
-        h4 {
-          margin: 24px 0 8px;
-          font-size: 14px;
-          color: var(--td-text-color-primary);
-        }
+      .repo-path {
+        display: block;
+        margin: 0 0 16px;
+      }
 
-        .repo-path {
-          display: block;
-          margin: 0 0 16px;
-        }
+      .clone-progress {
+        margin-top: 16px;
+      }
 
-        .clone-progress {
-          margin-top: 16px;
-        }
+      .no-repo {
+        color: var(--td-text-color-placeholder);
+        text-align: center;
+        padding: 32px 0;
+      }
 
-        .clone-path {
-          margin-top: 12px;
-          font-size: 13px;
-          color: var(--td-text-color-secondary);
-          word-break: break-all;
-        }
-
-        .no-repo {
-          color: var(--td-text-color-placeholder);
-          text-align: center;
-          padding: 32px 0;
-        }
-
-        .selected-file-info {
-          margin-top: 24px;
-          padding-top: 24px;
-          border-top: 1px solid var(--td-border-level-1-color);
-
-          p {
-            margin: 0;
-            font-size: 13px;
-            color: var(--td-text-color-secondary);
-            font-family: monospace;
-            word-break: break-all;
-          }
-        }
+      .clone-error {
+        color: var(--td-error-color);
+        margin-top: 8px;
       }
     }
   }
