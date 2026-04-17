@@ -13,10 +13,11 @@
  */
 
 import type { IncomingMessage } from 'http';
-import fetch from '@/request';
+import fetch, { baseURL } from '@/request';
 import { CnbRequestOptions, CnbRequestResult } from '@cnb/request';
 import { AxiosRequestConfig } from 'axios';
 import { DtoBuildStageResult } from '../../interfaces/dto.buildstageresult';
+import { parseResponse } from '@/helpers/responseParser';
 
 /**
  * @description getBuildStage request params
@@ -85,4 +86,31 @@ export async function getBuildStage(
     _apiTag: '/{repo}/-/build/logs/stage/{sn}/{pipelineId}/{stageId}',
     method: 'get'
   });
+}
+
+/**
+ * @description 使用 Tauri fetch 查询流水线Stage详情
+ * @param params - getBuildStage request params
+ * @param headers - Request headers (should include Authorization)
+ * @returns Promise with build stage detail data
+ */
+export async function getBuildStageWithFetch(
+  { repo, sn, pipelineId, stageId }: GetBuildStageParams,
+  headers: Record<string, string> = {}
+): Promise<CnbRequestResult<GetBuildStageRes, GetBuildStageError>> {
+  const tauriHttp: typeof import('@tauri-apps/plugin-http') = await import('@tauri-apps/plugin-http');
+
+  const response: Response = await tauriHttp.fetch(
+    `${baseURL}/${repo}/-/build/logs/stage/${sn}/${pipelineId}/${stageId}`,
+    {
+      method: 'GET',
+      headers
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch build stage: ${response.status} ${response.statusText}`);
+  }
+
+  return parseResponse<GetBuildStageRes, GetBuildStageError>(response);
 }

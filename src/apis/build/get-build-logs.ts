@@ -13,10 +13,11 @@
  */
 
 import type { IncomingMessage } from 'http';
-import fetch from '@/request';
+import fetch, { baseURL } from '@/request';
 import { CnbRequestOptions, CnbRequestResult } from '@cnb/request';
 import { AxiosRequestConfig } from 'axios';
 import { DtoBuildLogsResult } from '../../interfaces/dto.buildlogsresult';
+import { parseResponse } from '@/helpers/responseParser';
 
 /**
  * @description getBuildLogs request params
@@ -131,4 +132,37 @@ export async function getBuildLogs(
     method: 'get',
     params: query
   });
+}
+
+/**
+ * @description 使用 Tauri fetch 查询流水线构建列表
+ * @param params - getBuildLogs request params
+ * @param headers - Request headers (should include Authorization)
+ * @returns Promise with build logs data
+ */
+export async function getBuildLogsWithFetch(
+  { repo, ...query }: GetBuildLogsParams,
+  headers: Record<string, string> = {}
+): Promise<CnbRequestResult<GetBuildLogsRes, GetBuildLogsError>> {
+  const tauriHttp: typeof import('@tauri-apps/plugin-http') = await import('@tauri-apps/plugin-http');
+
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== null) {
+      params.append(key, String(value));
+    }
+  }
+  const qs = params.toString();
+  const url = `${baseURL}/${repo}/-/build/logs${qs ? `?${qs}` : ''}`;
+
+  const response: Response = await tauriHttp.fetch(url, {
+    method: 'GET',
+    headers
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch build logs: ${response.status} ${response.statusText}`);
+  }
+
+  return parseResponse<GetBuildLogsRes, GetBuildLogsError>(response);
 }

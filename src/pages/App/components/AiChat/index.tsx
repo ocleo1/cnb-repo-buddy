@@ -18,8 +18,8 @@ const WELCOME_MESSAGES = [
         data: '你好！我是 CNB Repo Buddy，可以帮你管理和分析仓库。请问有什么需要帮助的？'
       },
       {
-        type: 'suggestion',
-        status: 'complete',
+        type: 'suggestion' as const,
+        status: 'complete' as const,
         data: [
           {
             title: 'CNB 是什么？',
@@ -80,21 +80,23 @@ function AiChat({ repoPath, token }: AiChatProps) {
 
   return (
     <div className="ai-chat">
-      <ChatList ref={chatListRef} className="ai-chat__list">
-        {messages.map((msg) => (
-          <ChatMessage
-            key={msg.id}
-            id={msg.id}
-            role={msg.role}
-            content={msg.content}
-            status={msg.status}
-            variant={msg.role === 'user' ? 'base' : 'text'}
-            placement={msg.role === 'user' ? 'right' : 'left'}
-            actions={msg.role === 'assistant' ? ['copy'] : false}
-            handleActions={{ suggestion: handleSuggestionClick }}
-          />
-        ))}
-      </ChatList>
+      <div className="ai-chat__list">
+        <ChatList ref={chatListRef}>
+          {messages.map((msg) => (
+            <ChatMessage
+              key={msg.id}
+              id={msg.id}
+              role={msg.role}
+              content={msg.content}
+              status={msg.status}
+              variant={msg.role === 'user' ? 'base' : 'text'}
+              placement={msg.role === 'user' ? 'right' : 'left'}
+              actions={msg.role === 'assistant' ? ['copy'] : false}
+              handleActions={{ suggestion: handleSuggestionClick }}
+            />
+          ))}
+        </ChatList>
+      </div>
       <div className="ai-chat__sender">
         {!repoPath && <p className="ai-chat__no-repo">请先选择一个仓库</p>}
         <ChatSender

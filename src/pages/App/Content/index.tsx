@@ -8,6 +8,7 @@ import { Store } from '@tauri-apps/plugin-store';
 
 import FileTree from '../components/FileTree';
 import AiChat from '../components/AiChat';
+import BuildStatus from '../components/BuildStatus';
 import { useApp } from '@/contexts/AppContext';
 
 import type { DtoRepos4User } from '@/interfaces/dto.repos4user';
@@ -121,6 +122,9 @@ function AppContent({ selectedRepo }: AppContentProps) {
       </div>
       <div className="app-content-chat">
         <AiChat repoPath={selectedRepo?.path ?? null} token={cnbToken} />
+      </div>
+      <div className="app-content-build">
+        <BuildStatus repoPath={selectedRepo?.path ?? null} />
       </div>
     </div>
   );

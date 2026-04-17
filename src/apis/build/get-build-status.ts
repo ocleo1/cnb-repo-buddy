@@ -13,10 +13,11 @@
  */
 
 import type { IncomingMessage } from 'http';
-import fetch from '@/request';
+import fetch, { baseURL } from '@/request';
 import { CnbRequestOptions, CnbRequestResult } from '@cnb/request';
 import { AxiosRequestConfig } from 'axios';
 import { DtoBuildStatusResult } from '../../interfaces/dto.buildstatusresult';
+import { parseResponse } from '@/helpers/responseParser';
 
 /**
  * @description getBuildStatus request params
@@ -75,4 +76,28 @@ export async function getBuildStatus(
     _apiTag: '/{repo}/-/build/status/{sn}',
     method: 'get'
   });
+}
+
+/**
+ * @description 使用 Tauri fetch 查询流水线构建状态
+ * @param params - getBuildStatus request params
+ * @param headers - Request headers (should include Authorization)
+ * @returns Promise with build status data
+ */
+export async function getBuildStatusWithFetch(
+  { repo, sn }: GetBuildStatusParams,
+  headers: Record<string, string> = {}
+): Promise<CnbRequestResult<GetBuildStatusRes, GetBuildStatusError>> {
+  const tauriHttp: typeof import('@tauri-apps/plugin-http') = await import('@tauri-apps/plugin-http');
+
+  const response: Response = await tauriHttp.fetch(`${baseURL}/${repo}/-/build/status/${sn}`, {
+    method: 'GET',
+    headers
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch build status: ${response.status} ${response.statusText}`);
+  }
+
+  return parseResponse<GetBuildStatusRes, GetBuildStatusError>(response);
 }
