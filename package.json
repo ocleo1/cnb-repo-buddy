@@ -25,6 +25,7 @@
     "@tauri-apps/plugin-store": "~2",
     "@tdesign-react/chat": "1.0.2",
     "axios": "1.14.0",
+    "cherry-markdown": "0.11.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "tdesign-icons-react": "0.6.4",

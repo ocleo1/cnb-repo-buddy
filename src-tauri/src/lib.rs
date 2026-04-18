@@ -32,6 +32,16 @@ struct FileNode {
     is_file: Option<bool>,
 }
 
+#[derive(Clone, Serialize)]
+struct FileContent {
+    content: String,
+    size: u64,
+    is_binary: bool,
+    too_large: bool,
+}
+
+const MAX_PREVIEW_BYTES: u64 = 1024 * 1024; // 1MB
+
 #[tauri::command]
 async fn git_clone(
     app: AppHandle,
@@ -48,9 +58,9 @@ async fn git_clone(
 
     if repo_rel_path.as_os_str().is_empty()
         || repo_rel_path.is_absolute()
-        || repo_rel_path.components().any(|component| {
-            !matches!(component, Component::Normal(_))
-        })
+        || repo_rel_path
+            .components()
+            .any(|component| !matches!(component, Component::Normal(_)))
     {
         return Err("Invalid repository path".to_string());
     }
@@ -78,9 +88,14 @@ async fn git_clone(
     let app_clone = app.clone();
 
     let result = tauri::async_runtime::spawn_blocking(move || {
-        do_clone(&app_clone, &url, &token, &clone_dir_clone, &repos_root_clone)
+        do_clone(
+            &app_clone,
+            &url,
+            &token,
+            &clone_dir_clone,
+            &repos_root_clone,
+        )
     })
-
     .await
     .map_err(|e| format!("Clone task failed: {}", e))?;
 
@@ -88,10 +103,7 @@ async fn git_clone(
 }
 
 #[tauri::command]
-async fn get_file_structure(
-    app: AppHandle,
-    repo_path: String,
-) -> Result<Vec<FileNode>, String> {
+async fn get_file_structure(app: AppHandle, repo_path: String) -> Result<Vec<FileNode>, String> {
     let app_data_dir = app
         .path()
         .app_data_dir()
@@ -100,12 +112,7 @@ async fn get_file_structure(
     let repos_root = app_data_dir.join("repos");
     let repo_rel_path = PathBuf::from(&repo_path);
 
-    if repo_rel_path.as_os_str().is_empty()
-        || repo_rel_path.is_absolute()
-        || repo_rel_path.components().any(|component| {
-            !matches!(component, Component::Normal(_))
-        })
-    {
+    if !is_safe_relative_path(&repo_rel_path) {
         return Err("Invalid repository path".to_string());
     }
 
@@ -115,25 +122,54 @@ async fn get_file_structure(
         return Err("Repository not found".to_string());
     }
 
-    read_directory(&repo_full_path, &repo_full_path)
+    let canonical_repo_full_path = fs::canonicalize(&repo_full_path)
+        .map_err(|e| format!("Failed to resolve repository path: {}", e))?;
+    let canonical_repos_root = fs::canonicalize(&repos_root)
+        .map_err(|e| format!("Failed to resolve repos root: {}", e))?;
+
+    if !canonical_repo_full_path.starts_with(&canonical_repos_root) {
+        return Err("Repository path escapes sandbox".to_string());
+    }
+
+    read_directory(&repo_full_path, &repo_full_path, &canonical_repo_full_path)
 }
 
-fn read_directory(dir: &PathBuf, base_path: &PathBuf) -> Result<Vec<FileNode>, String> {
+fn read_directory(
+    dir: &PathBuf,
+    base_path: &PathBuf,
+    canonical_repo_root: &PathBuf,
+) -> Result<Vec<FileNode>, String> {
     let mut nodes = Vec::new();
 
-    let entries = fs::read_dir(dir)
-        .map_err(|e| format!("Failed to read directory: {}", e))?;
+    let canonical_dir =
+        fs::canonicalize(dir).map_err(|e| format!("Failed to resolve directory path: {}", e))?;
+    if !canonical_dir.starts_with(canonical_repo_root) {
+        return Err("Directory path escapes sandbox".to_string());
+    }
+
+    let entries = fs::read_dir(dir).map_err(|e| format!("Failed to read directory: {}", e))?;
 
     for entry in entries {
         let entry = entry.map_err(|e| format!("Failed to read entry: {}", e))?;
         let path = entry.path();
-        let file_name = entry
-            .file_name()
-            .to_string_lossy()
-            .to_string();
+        let file_name = entry.file_name().to_string_lossy().to_string();
 
         // Skip .git directory
         if file_name == ".git" {
+            continue;
+        }
+
+        let metadata = fs::symlink_metadata(&path)
+            .map_err(|e| format!("Failed to read entry metadata: {}", e))?;
+
+        // Skip symlinks to avoid escaping the repo sandbox.
+        if metadata.file_type().is_symlink() {
+            continue;
+        }
+
+        let canonical_path =
+            fs::canonicalize(&path).map_err(|e| format!("Failed to resolve entry path: {}", e))?;
+        if !canonical_path.starts_with(canonical_repo_root) {
             continue;
         }
 
@@ -143,15 +179,15 @@ fn read_directory(dir: &PathBuf, base_path: &PathBuf) -> Result<Vec<FileNode>, S
             .to_string_lossy()
             .to_string();
 
-        if path.is_dir() {
-            let children = read_directory(&path, base_path).ok();
+        if metadata.is_dir() {
+            let children = read_directory(&path, base_path, canonical_repo_root).ok();
             nodes.push(FileNode {
                 label: file_name,
                 value: relative_path,
                 children,
                 is_file: Some(false),
             });
-        } else {
+        } else if metadata.is_file() {
             nodes.push(FileNode {
                 label: file_name,
                 value: relative_path,
@@ -162,15 +198,119 @@ fn read_directory(dir: &PathBuf, base_path: &PathBuf) -> Result<Vec<FileNode>, S
     }
 
     // Sort: directories first, then files, alphabetically
-    nodes.sort_by(|a, b| {
-        match (a.is_file, b.is_file) {
-            (Some(false), Some(true)) => std::cmp::Ordering::Less,
-            (Some(true), Some(false)) => std::cmp::Ordering::Greater,
-            _ => a.label.to_lowercase().cmp(&b.label.to_lowercase()),
-        }
+    nodes.sort_by(|a, b| match (a.is_file, b.is_file) {
+        (Some(false), Some(true)) => std::cmp::Ordering::Less,
+        (Some(true), Some(false)) => std::cmp::Ordering::Greater,
+        _ => a.label.to_lowercase().cmp(&b.label.to_lowercase()),
     });
 
     Ok(nodes)
+}
+
+fn is_safe_relative_path(path: &PathBuf) -> bool {
+    !path.as_os_str().is_empty()
+        && !path.is_absolute()
+        && path
+            .components()
+            .all(|component| matches!(component, Component::Normal(_)))
+}
+
+#[tauri::command]
+async fn read_file_content(
+    app: AppHandle,
+    repo_path: String,
+    file_path: String,
+) -> Result<FileContent, String> {
+    let app_data_dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| format!("Failed to get app data dir: {}", e))?;
+
+    let repos_root = app_data_dir.join("repos");
+    let repo_rel_path = PathBuf::from(&repo_path);
+    let file_rel_path = PathBuf::from(&file_path);
+
+    if !is_safe_relative_path(&repo_rel_path) {
+        return Err("Invalid repository path".to_string());
+    }
+    if !is_safe_relative_path(&file_rel_path) {
+        return Err("Invalid file path".to_string());
+    }
+
+    let repo_full_path = repos_root.join(&repo_rel_path);
+    if !repo_full_path.exists() {
+        return Err("Repository not found".to_string());
+    }
+
+    let canonical_repo_full_path = fs::canonicalize(&repo_full_path)
+        .map_err(|e| format!("Failed to resolve repository path: {}", e))?;
+    let canonical_repos_root = fs::canonicalize(&repos_root)
+        .map_err(|e| format!("Failed to resolve repos root: {}", e))?;
+
+    if !canonical_repo_full_path.starts_with(&canonical_repos_root) {
+        return Err("Repository path escapes sandbox".to_string());
+    }
+
+    let full_path = repo_full_path.join(&file_rel_path);
+
+    let metadata = fs::symlink_metadata(&full_path)
+        .map_err(|e| format!("Failed to read file metadata: {}", e))?;
+
+    if metadata.file_type().is_symlink() {
+        return Err("Symlinks are not allowed".to_string());
+    }
+
+    if !metadata.is_file() {
+        return Err("Path is not a file".to_string());
+    }
+
+    let canonical_full_path =
+        fs::canonicalize(&full_path).map_err(|e| format!("Failed to resolve file path: {}", e))?;
+    if !canonical_full_path.starts_with(&canonical_repo_full_path) {
+        return Err("File path escapes repository sandbox".to_string());
+    }
+
+    let size = metadata.len();
+
+    if size > MAX_PREVIEW_BYTES {
+        return Ok(FileContent {
+            content: String::new(),
+            size,
+            is_binary: false,
+            too_large: true,
+        });
+    }
+
+    let bytes =
+        fs::read(&canonical_full_path).map_err(|e| format!("Failed to read file: {}", e))?;
+
+    // Binary detection: null bytes in the first 8KB.
+    let sniff_len = bytes.len().min(8192);
+    let has_null_byte = bytes[..sniff_len].iter().any(|&b| b == 0);
+    if has_null_byte {
+        return Ok(FileContent {
+            content: String::new(),
+            size,
+            is_binary: true,
+            too_large: false,
+        });
+    }
+
+    match String::from_utf8(bytes) {
+        Ok(content) => Ok(FileContent {
+            content,
+            size,
+            is_binary: false,
+            too_large: false,
+        }),
+        // Non-UTF-8 content treated as binary for v1.
+        Err(_) => Ok(FileContent {
+            content: String::new(),
+            size,
+            is_binary: true,
+            too_large: false,
+        }),
+    }
 }
 
 fn do_clone(
@@ -278,7 +418,11 @@ pub fn run() {
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_http::init())
-        .invoke_handler(tauri::generate_handler![git_clone, get_file_structure])
+        .invoke_handler(tauri::generate_handler![
+            git_clone,
+            get_file_structure,
+            read_file_content
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

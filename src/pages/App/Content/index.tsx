@@ -7,6 +7,7 @@ import { listen } from '@tauri-apps/api/event';
 import { Store } from '@tauri-apps/plugin-store';
 
 import FileTree from '../components/FileTree';
+import FileContentDialog from '../components/FileContentDialog';
 import AiChat from '../components/AiChat';
 import BuildStatus from '../components/BuildStatus';
 import { useApp } from '@/contexts/AppContext';
@@ -38,6 +39,7 @@ function AppContent({ selectedRepo }: AppContentProps) {
   const [clonePercent, setClonePercent] = useState(0);
   const [cloneError, setCloneError] = useState('');
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
+  const [fileDialogOpen, setFileDialogOpen] = useState(false);
 
   const startClone = useCallback(async (repoPath: string) => {
     setClonePercent(1);
@@ -87,7 +89,7 @@ function AppContent({ selectedRepo }: AppContentProps) {
 
   const handleFileSelect = (filePath: string) => {
     setSelectedFile(filePath);
-    void MessagePlugin.info(`Selected file: ${filePath}`);
+    setFileDialogOpen(true);
   };
 
   const cloneDone = clonePercent === 100;
@@ -126,6 +128,12 @@ function AppContent({ selectedRepo }: AppContentProps) {
       <div className="app-content-build">
         <BuildStatus repoPath={selectedRepo?.path ?? null} />
       </div>
+      <FileContentDialog
+        open={fileDialogOpen}
+        filePath={selectedFile}
+        repoPath={selectedRepo?.path ?? ''}
+        onClose={() => setFileDialogOpen(false)}
+      />
     </div>
   );
 }
