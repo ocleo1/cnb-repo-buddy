@@ -1,59 +1,98 @@
-// Extension -> Prism language key. Only languages bundled in cherry-markdown's
-// Prism build are listed; others fall back to null (rendered as plain text
-// inside an un-languaged fenced block). Cherry's bundle includes c, go, html,
-// javascript (incl. ts/tsx via fallback), json, less, python, scss, sql,
-// swift, xml, and more.
+// Extension -> Prism language key. Only languages verified present in
+// cherry-markdown's bundled Prism build are listed; unknown extensions return
+// null and render as plain text in an un-languaged fenced block.
 //
-// NOTE: Prism's CodeBlock in cherry falls back to `javascript` when a language
-// is unrecognized (see cherry-markdown/packages/.../CodeBlock.js:291). To avoid
-// TypeScript/Rust/YAML getting JS-colored incorrectly, we deliberately omit
-// unsupported langs so they render as plain text instead.
+// Bundled languages checked against node_modules/cherry-markdown/dist/
+// cherry-markdown.esm.js. Kotlin and TOML are NOT shipped in the bundle and
+// intentionally excluded.
 const EXT_LANG_MAP: Record<string, string> = {
-  // JS family — cherry bundles javascript; TS/TSX have no standalone lang in
-  // the bundle, but JS highlighter is a reasonable fit for most of the syntax.
+  // JS / TS family
   js: 'javascript',
-  jsx: 'javascript',
   mjs: 'javascript',
   cjs: 'javascript',
-  ts: 'javascript',
-  tsx: 'javascript',
-  // Other bundled languages
+  jsx: 'jsx',
+  ts: 'typescript',
+  tsx: 'tsx',
+  // Scripting / systems
   py: 'python',
+  rb: 'ruby',
+  rs: 'rust',
   go: 'go',
-  json: 'json',
-  sql: 'sql',
+  java: 'java',
+  php: 'php',
+  pl: 'perl',
+  lua: 'lua',
+  dart: 'dart',
+  scala: 'scala',
+  swift: 'swift',
+  // Shell
+  sh: 'bash',
+  bash: 'bash',
+  ps1: 'powershell',
+  bat: 'batch',
+  cmd: 'batch',
+  // C family
   c: 'c',
   h: 'c',
-  swift: 'swift',
-  scss: 'scss',
-  less: 'less',
+  cpp: 'cpp',
+  hpp: 'cpp',
+  cc: 'cpp',
+  cs: 'csharp',
+  m: 'objectivec',
+  mm: 'objectivec',
+  // Data / config
+  json: 'json',
+  yml: 'yaml',
+  yaml: 'yaml',
+  ini: 'ini',
+  properties: 'properties',
+  proto: 'protobuf',
+  // Markup / styles
   html: 'html',
   htm: 'html',
   xml: 'xml',
-  svg: 'xml',
-  lua: 'lua',
-  r: 'r',
-  scala: 'scala',
-  ini: 'ini',
-  properties: 'properties',
-  cmake: 'cmake',
+  svg: 'svg',
+  css: 'css',
+  scss: 'scss',
+  sass: 'sass',
+  less: 'less',
+  // Build / infra
+  dockerfile: 'dockerfile',
   makefile: 'makefile',
+  cmake: 'cmake',
+  nginx: 'nginx',
+  // Query / graph
+  sql: 'sql',
   graphql: 'graphql',
   gql: 'graphql',
+  // Other
   glsl: 'glsl',
+  tex: 'latex',
+  vim: 'vim',
+  wasm: 'wasm',
   md: 'markdown',
   markdown: 'markdown'
 };
 
-function getExtension(path: string): string {
+function getFilename(path: string): string {
   const lastSlash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
-  const filename = lastSlash >= 0 ? path.slice(lastSlash + 1) : path;
+  return lastSlash >= 0 ? path.slice(lastSlash + 1) : path;
+}
+
+function getExtension(path: string): string {
+  const filename = getFilename(path);
   const lastDot = filename.lastIndexOf('.');
   if (lastDot <= 0) return '';
   return filename.slice(lastDot + 1).toLowerCase();
 }
 
 export function getLanguageFromPath(path: string): string | null {
+  const filename = getFilename(path).toLowerCase();
+  // Files without extension whose whole name is a known language identifier
+  // (e.g. `Dockerfile`, `Makefile`).
+  if (filename === 'dockerfile') return 'dockerfile';
+  if (filename === 'makefile') return 'makefile';
+
   const ext = getExtension(path);
   return EXT_LANG_MAP[ext] ?? null;
 }

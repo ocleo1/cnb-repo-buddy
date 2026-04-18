@@ -1,18 +1,67 @@
 import './index.less';
 
-import { useState, useEffect, useCallback } from 'react';
-import { Progress, MessagePlugin, Tag } from 'tdesign-react';
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import { Progress, MessagePlugin, Tag, Loading, Skeleton } from 'tdesign-react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { Store } from '@tauri-apps/plugin-store';
 
 import FileTree from '../components/FileTree';
-import FileContentDialog from '../components/FileContentDialog';
-import AiChat from '../components/AiChat';
 import BuildStatus from '../components/BuildStatus';
 import { useApp } from '@/contexts/AppContext';
 
 import type { DtoRepos4User } from '@/interfaces/dto.repos4user';
+
+// Lazy-loaded: AiChat pulls in tdesign-web-components + cherry-markdown
+// (~10MB gzipped) via its chat UI. Loading it lazily keeps the main bundle
+// small; the chunk is fetched in parallel with the clone progress UI so
+// it's ready by the time the user actually wants to chat.
+const AiChat = lazy(() => import('../components/AiChat'));
+
+// Lazy-loaded: pulls in cherry-markdown (~10MB gzipped) only when the user
+// actually opens a file preview, keeping the main bundle small.
+const FileContentDialog = lazy(() => import('../components/FileContentDialog'));
+
+// Chat-shaped skeleton fallback for the AiChat Suspense boundary. Mimics
+// the rough layout of the real chat panel (alternating avatar+text rows
+// for messages, plus an input area at the bottom) so the fallback→real
+// swap doesn't feel like a "loading screen → content" transition.
+function ChatSkeletonFallback() {
+  return (
+    <div className="chat-skeleton-fallback">
+      <div className="chat-skeleton-fallback__list">
+        <Skeleton
+          animation="gradient"
+          rowCol={[
+            [
+              { type: 'circle', size: '32px' },
+              { type: 'text', width: '60%', height: '16px', marginLeft: '12px' }
+            ],
+            [{ type: 'text', width: '80%', height: '14px', marginLeft: '44px' }],
+            [{ type: 'text', width: '70%', height: '14px', marginLeft: '44px' }]
+          ]}
+        />
+      </div>
+      <div className="chat-skeleton-fallback__sender">
+        <Skeleton animation="gradient" rowCol={[{ width: '100%', height: '40px' }]} />
+      </div>
+    </div>
+  );
+}
+
+// Overlay fallback for the file-preview Suspense boundary. Rendered as a
+// fixed-position layer (not a TDesign Dialog) so that when the real dialog
+// mounts there's no double-dialog swap flash — the overlay just unmounts
+// while the real Dialog's backdrop takes over.
+function FilePreviewOverlayFallback() {
+  return (
+    <div className="file-preview-overlay">
+      <div className="file-preview-overlay__panel">
+        <Loading size="small" text="Loading preview…" />
+      </div>
+    </div>
+  );
+}
 
 interface CloneProgress {
   phase: string;
@@ -40,6 +89,9 @@ function AppContent({ selectedRepo }: AppContentProps) {
   const [cloneError, setCloneError] = useState('');
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [fileDialogOpen, setFileDialogOpen] = useState(false);
+  // Tracks whether the preview dialog has been opened at least once. Used to
+  // keep the lazy chunk mounted after first load so re-opens are instant.
+  const [fileDialogEverOpened, setFileDialogEverOpened] = useState(false);
 
   const startClone = useCallback(async (repoPath: string) => {
     setClonePercent(1);
@@ -90,6 +142,7 @@ function AppContent({ selectedRepo }: AppContentProps) {
   const handleFileSelect = (filePath: string) => {
     setSelectedFile(filePath);
     setFileDialogOpen(true);
+    setFileDialogEverOpened(true);
   };
 
   const cloneDone = clonePercent === 100;
@@ -123,17 +176,23 @@ function AppContent({ selectedRepo }: AppContentProps) {
         )}
       </div>
       <div className="app-content-chat">
-        <AiChat repoPath={selectedRepo?.path ?? null} token={cnbToken} />
+        <Suspense fallback={<ChatSkeletonFallback />}>
+          <AiChat repoPath={selectedRepo?.path ?? null} token={cnbToken} />
+        </Suspense>
       </div>
       <div className="app-content-build">
         <BuildStatus repoPath={selectedRepo?.path ?? null} />
       </div>
-      <FileContentDialog
-        open={fileDialogOpen}
-        filePath={selectedFile}
-        repoPath={selectedRepo?.path ?? ''}
-        onClose={() => setFileDialogOpen(false)}
-      />
+      {fileDialogEverOpened && (
+        <Suspense fallback={<FilePreviewOverlayFallback />}>
+          <FileContentDialog
+            open={fileDialogOpen}
+            filePath={selectedFile}
+            repoPath={selectedRepo?.path ?? ''}
+            onClose={() => setFileDialogOpen(false)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
