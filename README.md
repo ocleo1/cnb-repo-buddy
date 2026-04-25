@@ -1,6 +1,14 @@
-# Tauri + React + Typescript
+# CNB Repository Buddy
 
-This template should help get you started developing with Tauri, React and Typescript in Vite.
+A different way to think about the repository landing page.
+
+👋 Check [blog post](https://medium.com/@wanpy/a-different-way-to-think-about-the-repository-landing-page-65d5cabed7c6) for more details.
+
+## Tech Stack:
+- **Tauri:** Lightweight, cross-platform application container.
+- **React:** UI framework with TypeScript.
+- **Vite:** Build tool and dev server.
+- **TDesign:** UI component library (`tdesign-react`, `tdesign-web-components`, `cherry-markdown`).
 
 ## Recommended IDE Setup
 
