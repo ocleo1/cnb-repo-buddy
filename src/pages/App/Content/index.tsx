@@ -1,6 +1,6 @@
 import './index.less';
 
-import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import { Progress, MessagePlugin, Tag, Loading, Skeleton } from 'tdesign-react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
@@ -87,6 +87,7 @@ function AppContent({ selectedRepo }: AppContentProps) {
   const { cnbToken } = useApp();
   const [clonePercent, setClonePercent] = useState(0);
   const [cloneError, setCloneError] = useState('');
+  const cloningRef = useRef(false);
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [fileDialogOpen, setFileDialogOpen] = useState(false);
   // Tracks whether the preview dialog has been opened at least once. Used to
@@ -94,6 +95,8 @@ function AppContent({ selectedRepo }: AppContentProps) {
   const [fileDialogEverOpened, setFileDialogEverOpened] = useState(false);
 
   const startClone = useCallback(async (repoPath: string) => {
+    if (cloningRef.current) return;
+    cloningRef.current = true;
     setClonePercent(1);
     setCloneError('');
 
@@ -113,12 +116,14 @@ function AppContent({ selectedRepo }: AppContentProps) {
 
       if (result.success) {
         setClonePercent(100);
-        void MessagePlugin.success(result.message);
       }
     } catch (err) {
       setClonePercent(-1);
-      setCloneError(String(err));
-      void MessagePlugin.error(`Clone failed: ${String(err)}`);
+      const msg = String(err);
+      setCloneError(msg);
+      void MessagePlugin.error(`Clone failed: ${msg}`);
+    } finally {
+      cloningRef.current = false;
     }
   }, []);
 

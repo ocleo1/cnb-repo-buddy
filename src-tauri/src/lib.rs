@@ -67,8 +67,16 @@ async fn git_clone(
 
     let clone_dir = repos_root.join(&repo_rel_path);
 
-    // If already cloned, return success
-    if clone_dir.join(".git").exists() {
+    // Remove any stale git lock files that would block cloning or repo use
+    for lock_file in &[".git/config.lock", ".git/index.lock", ".git/HEAD.lock"] {
+        let lock_path = clone_dir.join(lock_file);
+        if lock_path.exists() {
+            let _ = std::fs::remove_file(&lock_path);
+        }
+    }
+
+    // If a valid git repo already exists, reuse it
+    if clone_dir.join(".git/HEAD").exists() {
         return Ok(CloneResult {
             success: true,
             path: clone_dir.to_string_lossy().to_string(),
@@ -76,9 +84,11 @@ async fn git_clone(
         });
     }
 
-    // Ensure parent directory exists
-    std::fs::create_dir_all(&clone_dir)
-        .map_err(|e| format!("Failed to create directory: {}", e))?;
+    // Clean up any incomplete clone directory before retrying
+    if clone_dir.exists() {
+        std::fs::remove_dir_all(&clone_dir)
+            .map_err(|e| format!("Failed to clean up existing directory: {}", e))?;
+    }
 
     let url = format!("https://cnb.cool/{}.git", repo_path);
 
@@ -378,9 +388,11 @@ fn do_clone(
 
     let mut fetch_options = git2::FetchOptions::new();
     fetch_options.remote_callbacks(callbacks);
+    fetch_options.download_tags(git2::AutotagOption::None);
 
     let mut builder = git2::build::RepoBuilder::new();
     builder.fetch_options(fetch_options);
+    builder.clone_local(git2::build::CloneLocal::Auto);
 
     match builder.clone(url, clone_dir) {
         Ok(_repo) => {

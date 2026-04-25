@@ -13,8 +13,9 @@
  */
 
 import type { IncomingMessage } from 'http';
-import fetch from '@/request';
+import fetch, { baseURL } from '@/request';
 import { CnbRequestOptions, CnbRequestResult } from '@cnb/request';
+import { parseResponse } from '@/helpers/responseParser';
 import { AxiosRequestConfig } from 'axios';
 import { DtoRepos4User } from '../../interfaces/dto.repos4user';
 
@@ -60,4 +61,26 @@ export async function getByID(
     _apiTag: '/{repo}',
     method: 'get'
   });
+}
+
+/**
+ * @description 使用 Tauri fetch 获取指定仓库信息
+ * @param repo - Repository path (e.g. "cnb/feedback")
+ * @param headers - Request headers (should include Authorization)
+ * @returns Promise with repository data
+ */
+export async function getByIdWithFetch(
+  repo: string,
+  headers: Record<string, string> = {}
+): Promise<CnbRequestResult<GetByIDRes, GetByIDError>> {
+  const tauriHttp: typeof import('@tauri-apps/plugin-http') = await import('@tauri-apps/plugin-http');
+
+  const url = new URL(`/${repo}`, baseURL);
+
+  const response: Response = await tauriHttp.fetch(url.toString(), {
+    method: 'GET',
+    headers
+  });
+
+  return parseResponse<GetByIDRes, GetByIDError>(response);
 }

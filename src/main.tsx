@@ -10,10 +10,13 @@ import Landing from './pages/Landing';
 import App from './pages/App';
 
 import type { DtoUsersResult } from './interfaces/dto.usersresult';
+import type { DtoRepos4User } from './interfaces/dto.repos4user';
 
 function Root() {
   const [loading, setLoading] = useState(true);
   const [cnbToken, setCnbToken] = useState<string | null>(null);
+  const [repoPath, setRepoPath] = useState<string | null>(null);
+  const [repoDetails, setRepoDetails] = useState<DtoRepos4User | null>(null);
   const [userInfo, setUserInfo] = useState<DtoUsersResult | null>(null);
 
   useEffect(() => {
@@ -21,9 +24,13 @@ function Root() {
       try {
         const store = await Store.load('store.json');
         const storedToken = await store.get<string>('cnbToken');
+        const storedRepoPath = await store.get<string>('repoPath');
 
         if (storedToken) {
           setCnbToken(storedToken);
+        }
+        if (storedRepoPath) {
+          setRepoPath(storedRepoPath);
         }
       } catch (error) {
         console.error('Failed to load stored token:', error);
@@ -40,11 +47,27 @@ function Root() {
   }
 
   if (!cnbToken) {
-    return <Landing onEnter={setCnbToken} setUserInfo={setUserInfo} />;
+    return (
+      <Landing
+        onEnter={setCnbToken}
+        setRepoPath={setRepoPath}
+        setRepoDetails={setRepoDetails}
+        setUserInfo={setUserInfo}
+      />
+    );
   }
 
   return (
-    <AppProvider cnbToken={cnbToken} setCnbToken={setCnbToken} userInfo={userInfo} setUserInfo={setUserInfo}>
+    <AppProvider
+      cnbToken={cnbToken}
+      setCnbToken={setCnbToken}
+      repoPath={repoPath}
+      setRepoPath={setRepoPath}
+      repoDetails={repoDetails}
+      setRepoDetails={setRepoDetails}
+      userInfo={userInfo}
+      setUserInfo={setUserInfo}
+    >
       <App />
     </AppProvider>
   );
