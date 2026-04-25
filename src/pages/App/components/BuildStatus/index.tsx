@@ -8,6 +8,7 @@ import { createHeaders } from '@/request';
 import { Collapse, Steps, Loading } from 'tdesign-react';
 import { showError } from '@/helpers/showError';
 import { useApp } from '@/contexts/AppContext';
+import { useTranslation } from 'react-i18next';
 
 const { Panel } = Collapse;
 const { StepItem } = Steps;
@@ -17,6 +18,7 @@ interface BuildStatusProps {
 }
 
 const BuildStatus: React.FC<BuildStatusProps> = ({ repoPath }) => {
+  const { t } = useTranslation();
   const { cnbToken: token } = useApp();
   const [buildStatus, setBuildStatus] = useState<GetBuildStatusRes | null>(null);
   const [stageDetails, setStageDetails] = useState<Record<string, GetBuildStageRes>>({});
@@ -61,7 +63,9 @@ const BuildStatus: React.FC<BuildStatusProps> = ({ repoPath }) => {
 
   if (!buildStatus) {
     return (
-      <div style={{ padding: 24, color: 'var(--td-text-color-placeholder)', textAlign: 'center' }}>No builds found</div>
+      <div style={{ padding: 24, color: 'var(--td-text-color-placeholder)', textAlign: 'center' }}>
+        {t('buildStatus.noBuilds')}
+      </div>
     );
   }
 
@@ -81,7 +85,7 @@ const BuildStatus: React.FC<BuildStatusProps> = ({ repoPath }) => {
               <Panel key={stage.id} header={headerText} value={stage.id ?? ''} style={{ borderLeft: 0 }}>
                 <Steps layout="vertical" current={1} readOnly>
                   <StepItem
-                    title="Status"
+                    title={t('buildStatus.stepStatus')}
                     content={stage.status}
                     status={
                       stage.status === 'error'
@@ -94,7 +98,7 @@ const BuildStatus: React.FC<BuildStatusProps> = ({ repoPath }) => {
                     }
                   />
                   <StepItem
-                    title="Content"
+                    title={t('buildStatus.stepContent')}
                     content={
                       <>
                         {stageDetail?.content?.map((line, i) => (

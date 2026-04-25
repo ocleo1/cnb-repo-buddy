@@ -9,6 +9,7 @@ import { Store } from '@tauri-apps/plugin-store';
 import FileTree from '../components/FileTree';
 import BuildStatus from '../components/BuildStatus';
 import { useApp } from '@/contexts/AppContext';
+import { useTranslation } from 'react-i18next';
 
 import type { DtoRepos4User } from '@/interfaces/dto.repos4user';
 
@@ -54,10 +55,11 @@ function ChatSkeletonFallback() {
 // mounts there's no double-dialog swap flash — the overlay just unmounts
 // while the real Dialog's backdrop takes over.
 function FilePreviewOverlayFallback() {
+  const { t } = useTranslation();
   return (
     <div className="file-preview-overlay">
       <div className="file-preview-overlay__panel">
-        <Loading size="small" text="Loading preview…" />
+        <Loading size="small" text={t('fileContent.loadingPreview')} />
       </div>
     </div>
   );
@@ -85,6 +87,7 @@ interface AppContentProps {
 
 function AppContent({ selectedRepo }: AppContentProps) {
   const { cnbToken } = useApp();
+  const { t } = useTranslation();
   const [clonePercent, setClonePercent] = useState(0);
   const [cloneError, setCloneError] = useState('');
   const cloningRef = useRef(false);
@@ -105,7 +108,7 @@ function AppContent({ selectedRepo }: AppContentProps) {
       const token = await store.get<string>('cnbToken');
       if (!token) {
         setClonePercent(-1);
-        setCloneError('No CNB token found');
+        setCloneError(t('clone.errorNoToken'));
         return;
       }
 
@@ -121,7 +124,7 @@ function AppContent({ selectedRepo }: AppContentProps) {
       setClonePercent(-1);
       const msg = String(err);
       setCloneError(msg);
-      void MessagePlugin.error(`Clone failed: ${msg}`);
+      void MessagePlugin.error(t('clone.errorFailed', { msg }));
     } finally {
       cloningRef.current = false;
     }
@@ -159,7 +162,7 @@ function AppContent({ selectedRepo }: AppContentProps) {
           <FileTree repoPath={selectedRepo?.path || null} clonePercent={clonePercent} onFileSelect={handleFileSelect} />
         ) : (
           <div className="clone-section">
-            <h3>Repository Clone</h3>
+            <h3>{t('clone.title')}</h3>
             {selectedRepo?.path && (
               <span className="repo-path">
                 <Tag theme="primary" variant="light">
@@ -176,7 +179,7 @@ function AppContent({ selectedRepo }: AppContentProps) {
               </div>
             )}
 
-            {clonePercent === 0 && !selectedRepo && <p className="no-repo">No repository selected</p>}
+            {clonePercent === 0 && !selectedRepo && <p className="no-repo">{t('clone.noRepoSelected')}</p>}
           </div>
         )}
       </div>

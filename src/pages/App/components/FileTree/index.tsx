@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { Tree, Loading, MessagePlugin } from 'tdesign-react';
 import { FolderIcon, FileIcon, ErrorCircleFilledIcon } from 'tdesign-icons-react';
 import { invoke } from '@tauri-apps/api/core';
+import { useTranslation } from 'react-i18next';
 
 import type { TreeNodeModel } from 'tdesign-react';
 import type { TreeOptionData } from 'tdesign-react/es/common';
@@ -19,6 +20,7 @@ interface FileTreeProps {
 }
 
 function FileTree({ repoPath, clonePercent, onFileSelect }: FileTreeProps) {
+  const { t } = useTranslation();
   const [treeData, setTreeData] = useState<FileNodeData[]>([]);
   const [loading, setLoading] = useState(false);
   const [expanded, setExpanded] = useState<string[]>([]);
@@ -38,7 +40,7 @@ function FileTree({ repoPath, clonePercent, onFileSelect }: FileTreeProps) {
         setExpanded(firstLevelKeys);
       })
       .catch((error) => {
-        void MessagePlugin.error(`Failed to load file structure: ${String(error)}`);
+        void MessagePlugin.error(t('fileTree.errorLoad', { error: String(error) }));
         setTreeData([]);
       })
       .finally(() => {
@@ -83,7 +85,7 @@ function FileTree({ repoPath, clonePercent, onFileSelect }: FileTreeProps) {
   return (
     <div className="file-tree-container">
       <div className="file-tree-header">
-        <h4>Files</h4>
+        <h4>{t('fileTree.header')}</h4>
       </div>
       <Tree
         data={treeData}

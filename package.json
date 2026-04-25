@@ -26,8 +26,10 @@
     "@tdesign-react/chat": "1.0.2",
     "axios": "1.14.0",
     "cherry-markdown": "0.11.0",
+    "i18next": "26.0.8",
     "react": "19.2.4",
     "react-dom": "19.2.4",
+    "react-i18next": "17.0.4",
     "tdesign-icons-react": "0.6.4",
     "tdesign-react": "1.16.8",
     "tdesign-web-components": "1.2.10"

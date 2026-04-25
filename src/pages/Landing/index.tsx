@@ -4,6 +4,7 @@ import { Form, Input, Button, Space, MessagePlugin } from 'tdesign-react';
 import { Store } from '@tauri-apps/plugin-store';
 import { useCallback, useState } from 'react';
 
+import { useTranslation } from 'react-i18next';
 import { getUserInfoWithFetch } from '@/apis/users/get-user-info';
 import { getByIdWithFetch } from '@/apis/repositories/get-by-id';
 import { createHeaders } from '@/request';
@@ -25,6 +26,7 @@ interface LandingProps {
 }
 
 function Landing({ onEnter, setRepoPath, setRepoDetails, setUserInfo }: LandingProps) {
+  const { t } = useTranslation();
   const [form] = Form.useForm();
   const [submitting, setSubmitting] = useState(false);
 
@@ -55,12 +57,12 @@ function Landing({ onEnter, setRepoPath, setRepoDetails, setUserInfo }: LandingP
           const store = await Store.load('store.json');
           await store.delete(STORE_KEY_CNB_TOKEN);
           await store.save();
-          void MessagePlugin.error('Token 无效或已过期，请重新输入');
+          void MessagePlugin.error(t('landing.errorTokenInvalid'));
           return;
         }
 
         if (error !== null) {
-          void MessagePlugin.error('无法获取用户信息，请检查 Token 是否正确');
+          void MessagePlugin.error(t('landing.errorUserInfo'));
           return;
         }
 
@@ -69,7 +71,7 @@ function Landing({ onEnter, setRepoPath, setRepoDetails, setUserInfo }: LandingP
         // Fetch repo details — stay on landing if unavailable
         const repoResult = await getByIdWithFetch(repoPath, createHeaders(token));
         if (repoResult.error !== null || !repoResult.result) {
-          void MessagePlugin.error('仓库不存在或无访问权限，请检查仓库路径');
+          void MessagePlugin.error(t('landing.errorRepoNotFound'));
           return;
         }
 
@@ -82,7 +84,7 @@ function Landing({ onEnter, setRepoPath, setRepoDetails, setUserInfo }: LandingP
         onEnter(token);
       } catch (error) {
         console.error('Failed to verify repo or save data:', error);
-        void MessagePlugin.error('验证失败，请稍后重试');
+        void MessagePlugin.error(t('landing.errorVerifyFailed'));
       } finally {
         setSubmitting(false);
       }
@@ -93,18 +95,18 @@ function Landing({ onEnter, setRepoPath, setRepoDetails, setUserInfo }: LandingP
   return (
     <div className="landing-container">
       <div className="landing-content">
-        <h1>Welcome</h1>
+        <h1>{t('landing.title')}</h1>
         <Form form={form} onSubmit={handleSubmit} labelWidth={0}>
-          <FormItem name={STORE_KEY_CNB_TOKEN} rules={[{ required: true, message: '请输入您的 CNB Token' }]}>
-            <Input placeholder="Enter your CNB token..." size="large" />
+          <FormItem name={STORE_KEY_CNB_TOKEN} rules={[{ required: true, message: t('landing.tokenRequired') }]}>
+            <Input placeholder={t('landing.tokenPlaceholder')} size="large" />
           </FormItem>
-          <FormItem name={STORE_KEY_REPO_PATH} rules={[{ required: true, message: '请输入仓库路径' }]}>
-            <Input placeholder="cnb/feedback" size="large" />
+          <FormItem name={STORE_KEY_REPO_PATH} rules={[{ required: true, message: t('landing.repoPathRequired') }]}>
+            <Input placeholder={t('landing.repoPathPlaceholder')} size="large" />
           </FormItem>
           <FormItem>
             <Space style={{ width: '100%' }}>
               <Button type="submit" theme="primary" size="large" block>
-                Enter
+                {t('landing.enter')}
               </Button>
             </Space>
           </FormItem>

@@ -6,38 +6,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { ChatList, ChatMessage, ChatSender } from '@tdesign-react/chat';
 
 import { useAiChat } from '@/helpers/useAiChat';
-
-const WELCOME_MESSAGES = [
-  {
-    id: 'welcome',
-    role: 'assistant' as const,
-    content: [
-      {
-        type: 'text' as const,
-        status: 'complete' as const,
-        data: '你好！我是 CNB Repo Buddy，可以帮你管理和分析仓库。请问有什么需要帮助的？'
-      },
-      {
-        type: 'suggestion' as const,
-        status: 'complete' as const,
-        data: [
-          {
-            title: 'CNB 是什么？',
-            prompt: '请介绍一下 CNB 体系'
-          },
-          {
-            title: '如何快速上手？',
-            prompt: 'CNB 如何快速开始使用？'
-          },
-          {
-            title: '有哪些特色功能？',
-            prompt: 'CNB 提供了哪些特色功能？'
-          }
-        ]
-      }
-    ]
-  }
-];
+import { useTranslation } from 'react-i18next';
 
 interface AiChatProps {
   repoPath: string | null;
@@ -45,13 +14,11 @@ interface AiChatProps {
 }
 
 function AiChat({ repoPath, token }: AiChatProps) {
+  const { t } = useTranslation();
   const senderRef = useRef<HTMLElement & { pValue: { value: string } }>(null);
   const chatListRef = useRef<HTMLElement & { scrollList: (opt: { to: string }) => void }>(null);
-  const { messages, status, send, abort } = useAiChat({
-    repoPath,
-    token,
-    initialMessages: WELCOME_MESSAGES
-  });
+
+  const { messages, status, send, abort } = useAiChat({ repoPath, token });
 
   const handleSend = useCallback(
     (e: CustomEvent<{ value: string }>) => {
@@ -78,10 +45,37 @@ function AiChat({ repoPath, token }: AiChatProps) {
 
   const loading = status === 'streaming';
 
+  const welcomeContent = [
+    {
+      type: 'text' as const,
+      status: 'complete' as const,
+      data: t('aiChat.welcome')
+    },
+    {
+      type: 'suggestion' as const,
+      status: 'complete' as const,
+      data: [
+        { title: t('aiChat.suggestion1Title'), prompt: t('aiChat.suggestion1Prompt') },
+        { title: t('aiChat.suggestion2Title'), prompt: t('aiChat.suggestion2Prompt') },
+        { title: t('aiChat.suggestion3Title'), prompt: t('aiChat.suggestion3Prompt') }
+      ]
+    }
+  ];
+
   return (
     <div className="ai-chat">
       <div className="ai-chat__list">
         <ChatList ref={chatListRef}>
+          <ChatMessage
+            id="welcome"
+            role="assistant"
+            content={welcomeContent}
+            status="complete"
+            variant="text"
+            placement="left"
+            actions={['copy']}
+            handleActions={{ suggestion: handleSuggestionClick }}
+          />
           {messages.map((msg) => (
             <ChatMessage
               key={msg.id}
@@ -98,12 +92,12 @@ function AiChat({ repoPath, token }: AiChatProps) {
         </ChatList>
       </div>
       <div className="ai-chat__sender">
-        {!repoPath && <p className="ai-chat__no-repo">请先选择一个仓库</p>}
+        {!repoPath && <p className="ai-chat__no-repo">{t('aiChat.noRepoHint')}</p>}
         <ChatSender
           ref={senderRef}
           loading={loading}
           disabled={!repoPath}
-          placeholder={repoPath ? '输入消息，Enter 发送' : '请先选择仓库'}
+          placeholder={repoPath ? t('aiChat.inputPlaceholder') : t('aiChat.inputPlaceholderNoRepo')}
           onSend={handleSend}
           onStop={handleStop}
         />

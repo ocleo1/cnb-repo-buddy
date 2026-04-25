@@ -1,4 +1,5 @@
 import 'tdesign-react/es/style/index.css';
+import './i18n';
 
 import { Store } from '@tauri-apps/plugin-store';
 import React, { useState, useEffect } from 'react';
@@ -6,6 +7,7 @@ import ReactDOM from 'react-dom/client';
 import 'tdesign-react/es/_util/react-19-adapter';
 
 import { AppProvider } from './contexts/AppContext';
+import { loadPersistedLanguage } from './helpers/language';
 import Landing from './pages/Landing';
 import App from './pages/App';
 import { getUserInfoWithFetch } from './apis/users/get-user-info';
@@ -28,6 +30,8 @@ function Root() {
         const store = await Store.load('store.json');
         const storedToken = await store.get<string>('cnbToken');
         const storedRepoPath = await store.get<string>('repoPath');
+
+        await loadPersistedLanguage();
 
         if (storedToken && storedRepoPath) {
           // Re-fetch user and repo details to restore full app state on reopen

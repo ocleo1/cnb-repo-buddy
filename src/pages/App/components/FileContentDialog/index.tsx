@@ -8,6 +8,7 @@ import { invoke } from '@tauri-apps/api/core';
 import Cherry from 'cherry-markdown';
 
 import { getLanguageFromPath, isMarkdown } from '@/helpers/fileLanguage';
+import { useTranslation } from 'react-i18next';
 
 interface FileContent {
   content: string;
@@ -34,6 +35,7 @@ function buildMarkdown(filePath: string, content: string): string {
 }
 
 function FileContentDialog({ open, filePath, repoPath, onClose }: FileContentDialogProps) {
+  const { t } = useTranslation();
   const [fileData, setFileData] = useState<FileContent | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -110,12 +112,10 @@ function FileContentDialog({ open, filePath, repoPath, onClose }: FileContentDia
       return null;
     }
     if (fileData.too_large) {
-      return (
-        <div className="file-content-status">File too large to preview (&gt; 1MB, size: {fileData.size} bytes)</div>
-      );
+      return <div className="file-content-status">{t('fileContent.tooLarge', { size: fileData.size })}</div>;
     }
     if (fileData.is_binary) {
-      return <div className="file-content-status">Binary file — preview not available</div>;
+      return <div className="file-content-status">{t('fileContent.binary')}</div>;
     }
     return <div ref={containerRef} className="file-content-cherry" />;
   };

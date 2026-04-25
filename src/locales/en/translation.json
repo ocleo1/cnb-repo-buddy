@@ -1,0 +1,61 @@
+{
+  "common": {
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "edit": "Edit",
+    "close": "Close",
+    "loading": "Loading...",
+    "error": "Something went wrong",
+    "retry": "Retry"
+  },
+  "landing": {
+    "title": "Welcome",
+    "tokenPlaceholder": "Enter your CNB token...",
+    "tokenRequired": "Please enter your CNB Token",
+    "repoPathPlaceholder": "cnb/feedback",
+    "repoPathRequired": "Please enter the repository path",
+    "enter": "Enter",
+    "errorTokenInvalid": "Token is invalid or expired, please re-enter",
+    "errorUserInfo": "Unable to fetch user info, please check if the Token is correct",
+    "errorRepoNotFound": "Repository not found or no access, please check the path",
+    "errorVerifyFailed": "Verification failed, please try again later"
+  },
+  "app": {
+    "logout": "Logout",
+    "noRepoSelected": "No repository selected"
+  },
+  "clone": {
+    "title": "Repository Clone",
+    "noRepoSelected": "No repository selected",
+    "errorNoToken": "No CNB token found",
+    "errorFailed": "Clone failed: {{msg}}"
+  },
+  "fileTree": {
+    "header": "Files",
+    "errorLoad": "Failed to load file structure: {{error}}"
+  },
+  "fileContent": {
+    "loadingPreview": "Loading preview...",
+    "tooLarge": "File too large to preview (> 1MB, size: {{size}} bytes)",
+    "binary": "Binary file — preview not available"
+  },
+  "buildStatus": {
+    "noBuilds": "No builds found",
+    "stepStatus": "Status",
+    "stepContent": "Content"
+  },
+  "aiChat": {
+    "welcome": "Hello! I'm CNB Repo Buddy, I can help you manage and analyze repositories. How can I help you?",
+    "suggestion1Title": "What is CNB?",
+    "suggestion1Prompt": "Please introduce the CNB system",
+    "suggestion2Title": "Quick start?",
+    "suggestion2Prompt": "How to get started with CNB quickly?",
+    "suggestion3Title": "Key features?",
+    "suggestion3Prompt": "What are the key features of CNB?",
+    "noRepoHint": "Please select a repository first",
+    "inputPlaceholder": "Type a message, Enter to send",
+    "inputPlaceholderNoRepo": "Please select a repository first"
+  }
+}
