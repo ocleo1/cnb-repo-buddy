@@ -8,6 +8,9 @@ import 'tdesign-react/es/_util/react-19-adapter';
 import { AppProvider } from './contexts/AppContext';
 import Landing from './pages/Landing';
 import App from './pages/App';
+import { getUserInfoWithFetch } from './apis/users/get-user-info';
+import { getByIdWithFetch } from './apis/repositories/get-by-id';
+import { createHeaders } from './request';
 
 import type { DtoUsersResult } from './interfaces/dto.usersresult';
 import type { DtoRepos4User } from './interfaces/dto.repos4user';
@@ -26,11 +29,33 @@ function Root() {
         const storedToken = await store.get<string>('cnbToken');
         const storedRepoPath = await store.get<string>('repoPath');
 
-        if (storedToken) {
+        if (storedToken && storedRepoPath) {
+          // Re-fetch user and repo details to restore full app state on reopen
+          const [userResult, repoResult] = await Promise.all([
+            getUserInfoWithFetch(createHeaders(storedToken)),
+            getByIdWithFetch(storedRepoPath, createHeaders(storedToken))
+          ]);
+
+          if (userResult.error === null && userResult.result) {
+            setUserInfo(userResult.result);
+          }
+
+          if (repoResult.error === null && repoResult.result) {
+            setRepoDetails(repoResult.result);
+          }
+
+          // Only restore session if token is still valid
+          if (userResult.status !== 401) {
+            setCnbToken(storedToken);
+            setRepoPath(storedRepoPath);
+          } else {
+            // Token expired — clear stored credentials
+            await store.delete('cnbToken');
+            await store.delete('repoPath');
+            await store.save();
+          }
+        } else if (storedToken) {
           setCnbToken(storedToken);
-        }
-        if (storedRepoPath) {
-          setRepoPath(storedRepoPath);
         }
       } catch (error) {
         console.error('Failed to load stored token:', error);
